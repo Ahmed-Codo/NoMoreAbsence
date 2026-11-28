@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>دفتر الطلاب تبعي 😂</title>
+  <link rel="stylesheet" href="s.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <h1>🎓 دفتر الطلاب تبعي 😂</h1>
+      <p>منسجل العلامات، ومنشوف مين دارس ومين مأجل الدراسة لبكرا!</p>
+      <p id="connectionStatus" class="connection">⏳ عم نتصل بقاعدة البيانات...</p>
+    </header>
+
+    <section class="stats">
+      <div class="stat"><span>👨‍🎓 عدد الطلاب</span><strong id="totalCount">0</strong></div>
+      <div class="stat"><span>😎 الناجحين</span><strong id="passedCount">0</strong></div>
+      <div class="stat"><span>😂 بدهم شوية دراسة</span><strong id="failedCount">0</strong></div>
+    </section>
+
+    <section class="box">
+      <h2 id="formTitle">➕ إضافة طالب جديد</h2>
+      <form id="studentForm">
+        <input type="hidden" id="studentId">
+        <div class="form-grid">
+          <label>اسم الطالب
+            <input id="name" type="text" placeholder="مثلاً: أحمد" maxlength="80" required>
+          </label>
+          <label>العمر
+            <input id="age" type="number" min="1" max="120" placeholder="23" required>
+          </label>
+          <label>البريد الإلكتروني
+            <input id="email" type="email" placeholder="ahmed@example.com" required>
+          </label>
+          <label>العلامة من 100
+            <input id="grade" type="number" min="0" max="100" placeholder="95" required>
+          </label>
+        </div>
+        <div class="buttons">
+          <button type="submit" id="saveButton">💾 احفظ يا بطل</button>
+          <button type="button" id="cancelButton" class="secondary hidden">إلغاء التعديل</button>
+        </div>
+      </form>
+      <p id="message" class="message" aria-live="polite"></p>
+    </section>
+
+    <section class="box">
+      <h2>📋 قائمة الطلاب</h2>
+      <div class="tools">
+        <input id="searchInput" type="search" placeholder="🔎 دور على اسم طالب...">
+        <select id="sortSelect" aria-label="ترتيب الطلاب">
+          <option value="none">بدون ترتيب</option>
+          <option value="low">العلامة من الأقل للأعلى</option>
+          <option value="high">العلامة من الأعلى للأقل</option>
+        </select>
+        <label class="filter"><input id="passedOnly" type="checkbox"> الناجحين بس 😎</label>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم</th><th>العمر</th><th>الإيميل</th><th>العلامة</th><th>النتيجة</th><th>شو بدك تعمل؟</th>
+            </tr>
+          </thead>
+          <tbody id="studentsTable">
+            <tr><td colspan="6" class="center">⏳ لحظة عم نجيب الطلاب...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="emptyMessage" class="empty hidden">ما لقينا حدا! جرّب بحث تاني 😂</p>
+    </section>
+
+    <footer>صُنع بإيد طالب عم يتعلم JavaScript 💜</footer>
+  </main>
+</body>
+</html>
