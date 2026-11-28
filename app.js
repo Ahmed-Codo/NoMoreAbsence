@@ -1,5 +1,14 @@
-// رابط ملف الطلاب على JSON Server
-const API_URL = "http://localhost:3000/students";
+
+// إعداد الاتصال مع Supabase
+const SUPABASE_URL = "https://kvxjnczktpxqhqawxjvj.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_2AQFfevjb_t0wHX03T7__A_5i5YeQpy";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 const PASSING_GRADE = 50;
 
 // نمسك العناصر اللي بدنا نستخدمها من الصفحة
@@ -27,7 +36,7 @@ function showMessage(text, type = "") {
   message.className = `message ${type}`;
 }
 
-// حتى نعرض النصوص بأمان داخل الجدول
+// عرض النصوص بأمان
 function safeText(value) {
   return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -38,39 +47,45 @@ function safeText(value) {
   })[char]);
 }
 
-// نحدّث حالة الاتصال
+// تحديث حالة الاتصال
 function setConnection(connected) {
   connectionStatus.textContent = connected
     ? "🟢 متصلين! قاعدة البيانات شغالة"
-    : "🔴 ما عم نوصل للقاعدة، شغّل السيرفر";
+    : "🔴 ما عم نوصل للقاعدة";
+
   connectionStatus.className = connected
     ? "connection online"
     : "connection offline";
 }
 
-// نجيب الطلاب من JSON Server
+// جلب الطلاب من Supabase
 async function getStudents() {
   try {
-    const response = await fetch(API_URL);
+    const { data, error } = await db
+      .from("students")
+      .select("*");
 
-    if (!response.ok) {
-      throw new Error("صار خطأ بتحميل الطلاب");
-    }
+    if (error) throw error;
 
-    students = await response.json();
+    students = data || [];
+
     setConnection(true);
     updateStats();
     displayStudents();
+
   } catch (error) {
     setConnection(false);
+
     tableBody.innerHTML =
-      '<tr><td colspan="6" class="center">ما قدرنا نجيب الطلاب. تأكد إن JSON Server شغال على المنفذ 3000.</td></tr>';
-    showMessage("افتح Terminal وشغّل: npm.cmd run server", "error");
+      '<tr><td colspan="6" class="center">ما قدرنا نجيب الطلاب. تأكد من اتصال قاعدة البيانات.</td></tr>';
+
+    showMessage("حدث خطأ أثناء تحميل الطلاب.", "error");
+
     console.error(error);
   }
 }
 
-// نحسب عدد الطلاب والناجحين والراسبين
+// حساب الإحصائيات
 function updateStats() {
   const passed = students.filter(student =>
     Number(student.grade) >= PASSING_GRADE
@@ -78,10 +93,11 @@ function updateStats() {
 
   document.getElementById("totalCount").textContent = students.length;
   document.getElementById("passedCount").textContent = passed;
-  document.getElementById("failedCount").textContent = students.length - passed;
+  document.getElementById("failedCount").textContent =
+    students.length - passed;
 }
 
-// نعرض الطلاب بالجدول
+// عرض الطلاب
 function displayStudents() {
   const searchWord = searchInput.value.trim().toLowerCase();
 
@@ -89,18 +105,20 @@ function displayStudents() {
     String(student.name).toLowerCase().includes(searchWord)
   );
 
-  // إذا فعلنا الخيار، منعرض الناجحين بس
   if (passedOnly.checked) {
     shownStudents = shownStudents.filter(student =>
       Number(student.grade) >= PASSING_GRADE
     );
   }
 
-  // ترتيب العلامات
   if (sortSelect.value === "low") {
-    shownStudents.sort((a, b) => Number(a.grade) - Number(b.grade));
+    shownStudents.sort((a, b) =>
+      Number(a.grade) - Number(b.grade)
+    );
   } else if (sortSelect.value === "high") {
-    shownStudents.sort((a, b) => Number(b.grade) - Number(a.grade));
+    shownStudents.sort((a, b) =>
+      Number(b.grade) - Number(a.grade)
+    );
   }
 
   if (shownStudents.length === 0) {
@@ -126,24 +144,36 @@ function displayStudents() {
           </span>
         </td>
         <td>
-          <button class="small-button edit" data-action="edit" data-id="${safeText(student.id)}">تعديل ✏️</button>
-          <button class="small-button delete" data-action="delete" data-id="${safeText(student.id)}">حذف 🗑️</button>
+          <button class="small-button edit"
+            data-action="edit"
+            data-id="${safeText(student.id)}">
+            تعديل ✏️
+          </button>
+
+          <button class="small-button delete"
+            data-action="delete"
+            data-id="${safeText(student.id)}">
+            حذف 🗑️
+          </button>
         </td>
       </tr>
     `;
   }).join("");
 }
 
-// نفرغ النموذج بعد الحفظ أو الإلغاء
+// تفريغ النموذج
 function resetForm() {
   form.reset();
   studentIdInput.value = "";
-  document.getElementById("formTitle").textContent = "➕ إضافة طالب جديد";
+
+  document.getElementById("formTitle").textContent =
+    "➕ إضافة طالب جديد";
+
   saveButton.textContent = "💾 احفظ يا بطل";
   cancelButton.classList.add("hidden");
 }
 
-// إضافة طالب أو حفظ التعديلات
+// إضافة طالب أو تعديل بياناته
 form.addEventListener("submit", async function(event) {
   event.preventDefault();
 
@@ -164,45 +194,62 @@ form.addEventListener("submit", async function(event) {
     student.grade < 0 ||
     student.grade > 100
   ) {
-    showMessage("تأكد من المعلومات، والعلامة لازم تكون بين 0 و100.", "error");
+    showMessage(
+      "تأكد من المعلومات، والعلامة لازم تكون بين 0 و100.",
+      "error"
+    );
     return;
   }
 
   const id = studentIdInput.value;
-  const url = id ? `${API_URL}/${encodeURIComponent(id)}` : API_URL;
-  const method = id ? "PUT" : "POST";
 
   try {
     saveButton.disabled = true;
 
-    const response = await fetch(url, {
-      method: method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(student)
-    });
+    let result;
 
-    if (!response.ok) {
-      throw new Error("ما انحفظ الطالب");
+    if (id) {
+      // تعديل طالب موجود
+      result = await db
+        .from("students")
+        .update(student)
+        .eq("id", id);
+    } else {
+      // إضافة طالب جديد بمعرّف تلقائي
+      student.id = crypto.randomUUID();
+
+      result = await db
+        .from("students")
+        .insert([student]);
     }
 
+    if (result.error) throw result.error;
+
     showMessage(
-      id ? "تم تعديل الطالب، إن شاء الله العلامة تعلى 😂" : "انضاف الطالب بنجاح! أهلاً بالوافد الجديد 🎉",
+      id
+        ? "تم تعديل الطالب بنجاح! 🎉"
+        : "انضاف الطالب بنجاح! 🎉",
       "success"
     );
 
     resetForm();
     await getStudents();
+
   } catch (error) {
-    showMessage("ما زبط الحفظ. تأكد إن السيرفر شغال.", "error");
+    showMessage("ما زبط الحفظ. تحقق من اتصال قاعدة البيانات.", "error");
     console.error(error);
+
   } finally {
     saveButton.disabled = false;
   }
 });
 
-// نجيب بيانات الطالب على النموذج حتى نعدلها
+// تجهيز بيانات الطالب للتعديل
 function editStudent(id) {
-  const student = students.find(item => String(item.id) === String(id));
+  const student = students.find(item =>
+    String(item.id) === String(id)
+  );
+
   if (!student) return;
 
   studentIdInput.value = student.id;
@@ -211,7 +258,9 @@ function editStudent(id) {
   emailInput.value = student.email;
   gradeInput.value = student.grade;
 
-  document.getElementById("formTitle").textContent = "✏️ تعديل بيانات الطالب";
+  document.getElementById("formTitle").textContent =
+    "✏️ تعديل بيانات الطالب";
+
   saveButton.textContent = "💾 احفظ التعديل";
   cancelButton.classList.remove("hidden");
 
@@ -221,33 +270,38 @@ function editStudent(id) {
 
 // حذف طالب
 async function deleteStudent(id) {
-  const student = students.find(item => String(item.id) === String(id));
+  const student = students.find(item =>
+    String(item.id) === String(id)
+  );
+
   if (!student) return;
 
   const sure = confirm(`متأكد بدك تحذف ${student.name}؟`);
+
   if (!sure) return;
 
   try {
-    const response = await fetch(
-      `${API_URL}/${encodeURIComponent(id)}`,
-      { method: "DELETE" }
-    );
+    const { error } = await db
+      .from("students")
+      .delete()
+      .eq("id", id);
 
-    if (!response.ok) {
-      throw new Error("ما انحذف الطالب");
-    }
+    if (error) throw error;
 
     showMessage("انحذف الطالب. الله يوفقه 😂", "success");
+
     await getStudents();
+
   } catch (error) {
     showMessage("صار خطأ بالحذف. جرّب مرة تانية.", "error");
     console.error(error);
   }
 }
 
-// أزرار التعديل والحذف داخل الجدول
+// أزرار التعديل والحذف
 tableBody.addEventListener("click", function(event) {
   const button = event.target.closest("button[data-action]");
+
   if (!button) return;
 
   const id = button.dataset.id;
@@ -266,10 +320,11 @@ searchInput.addEventListener("input", displayStudents);
 sortSelect.addEventListener("change", displayStudents);
 passedOnly.addEventListener("change", displayStudents);
 
+// إلغاء التعديل
 cancelButton.addEventListener("click", function() {
   resetForm();
   showMessage("خلص، لغينا التعديل.", "");
 });
 
-// أول ما تفتح الصفحة، منجيب الطلاب
+// تشغيل البرنامج
 getStudents();
