@@ -77,11 +77,13 @@ async function getStudents() {
     setConnection(false);
 
     tableBody.innerHTML =
-      '<tr><td colspan="6" class="center">ما قدرنا نجيب الطلاب. تأكد من اتصال قاعدة البيانات.</td></tr>';
+      '<tr><td colspan="6" class="center">فشل تحميل الطلاب.</td></tr>';
 
-    showMessage("حدث خطأ أثناء تحميل الطلاب.", "error");
+    const details = error?.message || String(error);
 
-    console.error(error);
+    showMessage("سبب الخطأ: " + details, "error");
+
+    console.error("Supabase Error:", error);
   }
 }
 
