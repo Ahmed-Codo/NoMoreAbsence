@@ -1,0 +1,18 @@
+{
+  "students": [
+    {
+      "id": "1",
+      "name": "Ahmed Yunes",
+      "age": 23,
+      "email": "ahmed@example.com",
+      "grade": 95
+    },
+    {
+      "id": "4",
+      "name": "Lina Ahmad",
+      "age": 20,
+      "email": "lina@example.com",
+      "grade": 88
+    }
+  ]
+}
